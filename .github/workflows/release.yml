@@ -1,0 +1,76 @@
+name: release
+
+on:
+  schedule:
+    - cron: "0 6 * * 1" # every Monday, 06:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: release
+
+jobs:
+  release:
+    runs-on: macos-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: cachix/install-nix-action@v32
+        with:
+          github_access_token: ${{ github.token }}
+
+      - name: Update dependencies
+        run: |
+          nix flake update
+          nix run .#update
+
+      - name: Find out whether this version is already released
+        id: check
+        run: |
+          version=$(jq -r .version versions.json)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if gh release view "$version" >/dev/null 2>&1; then
+            echo "new=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check that the package compiles
+        if: steps.check.outputs.new == 'true'
+        run: |
+          nix build
+          mkdir "$RUNNER_TEMP/check"
+          cp -R result/. "$RUNNER_TEMP/check/"
+          chmod -R u+w "$RUNNER_TEMP/check"
+          swift build --package-path "$RUNNER_TEMP/check"
+
+      - name: Prepare the release files
+        if: steps.check.outputs.new == 'true'
+        run: |
+          nix run .#prepare-release -- "${{ steps.check.outputs.version }}" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          cp result-release/Package.swift result-release/LICENSE result-release/README.md .
+
+      - name: Commit
+        if: steps.check.outputs.new == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add versions.json flake.lock Package.swift LICENSE README.md
+          # Nothing to commit when re-running after a failed release step
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(deps): update to VLCKit ${{ steps.check.outputs.version }}"
+            git push
+          fi
+
+      # The tag is created on the commit whose Package.swift points to this zip
+      - name: Release
+        if: steps.check.outputs.new == 'true'
+        run: |
+          version="${{ steps.check.outputs.version }}"
+          gh release create "$version" result-release/VLCKit-all.xcframework.zip \
+            --target "$(git rev-parse HEAD)" \
+            --title "VLCKit $version" \
+            --notes "VLCKit $version XCFramework for iOS, tvOS and macOS."

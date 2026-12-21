@@ -1,24 +1,74 @@
-# VLCKit SPM
+# vlckit-spm
 
-This is a Swift Package Manager compatible version of [VLCKit](https://code.videolan.org/videolan/VLCKit). 
-It distributes and bundles VLCKit for iOS, macOS and tvOS as a single Swift Package. 
+VLCKit 3 (libVLC 3) as a Swift package for iOS, tvOS and macOS.
 
-### Installation
-Add this repo to as a Swift Package dependency to your project
+> [!NOTE]
+>
+> - Based on [tylerjonesio/vlckit-spm](https://github.com/tylerjonesio/vlckit-spm).
+> - The repository updates itself: a GitHub Actions workflow checks for new
+>   VLCKit 3 releases every Monday, then publishes them.
+
+> [!WARNING]
+>
+> - This package is for **VLCKit 3 only**: the VLC team does not publish a Swift
+>   package for this version.
+> - For VLCKit 4 and later, use the
+>   [official VLCKit repository](https://code.videolan.org/videolan/VLCKit),
+>   which supports Swift Package Manager.
+
+## Usage
+
+In your `Package.swift`:
+
+```swift
+dependencies: [
+    .package(url: "<url/to/repo>", exact: "<version>"),
+],
+targets: [
+    .target(
+        name: "MyTarget",
+        dependencies: [
+            .product(name: "VLCKitSPM", package: "vlckit-spm"),
+        ]
+    ),
+]
 ```
-https://github.com/tylerjonesio/vlckit-spm
+
+Then in your code:
+
+```swift
+import VLCKitSPM
 ```
 
-If using this in a swift package, add this repo as a dependency.
+## Local update and build
+
+Requires [Nix](https://nixos.org/download/) with flakes enabled.
+
+```sh
+nix flake update   # update the build tools
+nix run .#update   # look for a newer VLCKit 3 (rewrites versions.json)
+nix build          # build a self-contained Swift package in ./result
 ```
-.package(url: "https://github.com/tylerjonesio/vlckit-spm/", .upToNextMajor(from: "3.5.1"))
+
+To use this local build, point to the `result` directory:
+
+```swift
+.package(path: "/path/to/vlckit-spm/result")
 ```
 
-### Usage
+The package name is then the directory name:
 
-To get started, import this library: `import VLCKitSPM`
+```swift
+.product(name: "VLCKitSPM", package: "result")
+```
 
-See the [VLCKit documentation](https://videolan.videolan.me/VLCKit/) for more info on integration and usage for VLCKit.
+## Automatic updates
 
-### Building
-If you would like to bundle your own VLCKit binaries run the `generate.sh` script.
+The [release](.github/workflows/release.yml) workflow checks for new VLCKit 3
+releases every Monday and publishes updates automatically.
+
+- **Run manually:** Go to the release workflow in **Actions** and click
+  **Run workflow** ([documentation](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow#running-a-workflow)).
+- **Scheduled runs:** GitHub disables scheduled workflows in public repositories
+  after 60 days without activity. Re-enable the workflow from the **Actions**
+  tab ([documentation](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows)).
