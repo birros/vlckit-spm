@@ -3,7 +3,7 @@
 
 import PackageDescription
 
-let vlcBinary = Target.binaryTarget(name: "VLCKit-all", url: "<url/to/zip>", checksum: "<sha256sum>")
+let vlcBinary = Target.binaryTarget(name: "VLCKit-all", url: "https://github.com/birros/vlckit-spm/releases/download/3.7.3/VLCKit-all.xcframework.zip", checksum: "8c943361fa954b6ee4a2691b42ed451333a40f75869d06966d130115b6197ea9")
 
 let package = Package(
     name: "vlckit-spm",

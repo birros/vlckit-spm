@@ -22,7 +22,7 @@ In your `Package.swift`:
 
 ```swift
 dependencies: [
-    .package(url: "<url/to/repo>", exact: "<version>"),
+    .package(url: "https://github.com/birros/vlckit-spm", exact: "3.7.3"),
 ],
 targets: [
     .target(
