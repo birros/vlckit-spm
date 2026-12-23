@@ -36,7 +36,12 @@
                         sys.exit(f"missing debug symbols: {dsym}")
                     library["DebugSymbolsPath"] = "dSYMs"
                     libraries.append(library)
-                    shutil.copytree(source / identifier, output / identifier, symlinks=True)
+                    shutil.copytree(
+                        source / identifier,
+                        output / identifier,
+                        symlinks=True,
+                        ignore=shutil.ignore_patterns("._*"),
+                    )
 
             with open(output / "Info.plist", "wb") as f:
                 plistlib.dump({
